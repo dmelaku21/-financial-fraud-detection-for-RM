@@ -1,23 +1,32 @@
 """
-Financial Fraud Detection Dashboard
------------------------------------
+Financial Fraud Detection & Risk Monitoring Dashboard
+======================================================
 
-End-to-end Streamlit prototype for:
+MSc Data Science Research Prototype
 
-Data
-  -> Feature Engineering
-  -> Model Training
-  -> Model Evaluation
-  -> Explainability
-  -> Risk Scoring
-  -> Decision Support
+Pipeline:
+    Data
+      -> Feature Engineering
+      -> ML Models
+      -> Validation
+      -> Model Selection
+      -> Independent Test
+      -> Explainability
+      -> Risk Scoring
+      -> Investigation
+      -> Decision Support
+
+Selected final model:
+    XGBoost
+
+IMPORTANT:
+    This is a research/demo prototype.
+    It is NOT a production banking authorization system.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
-import os
 from pathlib import Path
 
 import joblib
@@ -33,10 +42,10 @@ import xgboost as xgb
 # ============================================================
 
 st.set_page_config(
-    page_title="Financial Fraud Detection",
-    page_icon="",
+    page_title="Financial Fraud Monitoring",
+    page_icon="🛡️",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="expanded",
 )
 
 
@@ -61,7 +70,365 @@ FEATURE_PATH = (
 
 
 # ============================================================
-# 3. REQUIRED FILES
+# 3. DEMO AUTHENTICATION
+# ============================================================
+
+# ------------------------------------------------------------
+# Research demonstration credentials
+# ------------------------------------------------------------
+# These are intentionally fixed for the MSc demonstration.
+#
+# Username: admin
+# Password: admin123
+#
+# This is NOT production authentication.
+# ------------------------------------------------------------
+
+DEMO_USERNAME = "admin"
+DEMO_PASSWORD = "admin123"
+
+
+def verify_credentials(username: str, password: str) -> bool:
+    """
+    Verify demonstration credentials.
+
+    This simple authentication is intended only for
+    the academic prototype/demo.
+    """
+
+    return (
+        username.strip() == DEMO_USERNAME
+        and password == DEMO_PASSWORD
+    )
+
+
+def initialize_session() -> None:
+    """Initialize Streamlit session state."""
+
+    if "authenticated" not in st.session_state:
+        st.session_state.authenticated = False
+
+    if "username" not in st.session_state:
+        st.session_state.username = None
+
+    if "investigation_queue" not in st.session_state:
+        st.session_state.investigation_queue = []
+
+    if "last_analysis" not in st.session_state:
+        st.session_state.last_analysis = None
+
+
+def logout() -> None:
+    """Logout current demonstration user."""
+
+    st.session_state.authenticated = False
+    st.session_state.username = None
+    st.session_state.investigation_queue = []
+    st.session_state.last_analysis = None
+
+    st.rerun()
+
+
+# ============================================================
+# 4. PROFESSIONAL CSS
+# ============================================================
+
+st.markdown(
+    """
+    <style>
+
+    /* -------------------------------------------------------
+       GLOBAL
+    ------------------------------------------------------- */
+
+    .main-title {
+        font-size: 2.45rem;
+        font-weight: 800;
+        margin-bottom: 0.2rem;
+    }
+
+    .sub-title {
+        font-size: 1.05rem;
+        color: #64748b;
+        margin-bottom: 1.2rem;
+    }
+
+    .section-title {
+        font-size: 1.35rem;
+        font-weight: 750;
+        margin-top: 1rem;
+        margin-bottom: 0.6rem;
+    }
+
+    /* -------------------------------------------------------
+       LOGIN
+    ------------------------------------------------------- */
+
+    .login-card {
+        max-width: 520px;
+        margin: 5rem auto 2rem auto;
+        padding: 2.5rem;
+        border-radius: 22px;
+        background: white;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 18px 55px rgba(15, 23, 42, 0.10);
+    }
+
+    .login-logo {
+        text-align: center;
+        font-size: 4.5rem;
+        margin-bottom: 0.4rem;
+    }
+
+    .login-title {
+        text-align: center;
+        font-size: 2rem;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 0.25rem;
+    }
+
+    .login-subtitle {
+        text-align: center;
+        color: #64748b;
+        margin-bottom: 1.8rem;
+    }
+
+    .login-security {
+        text-align: center;
+        color: #64748b;
+        font-size: 0.82rem;
+        margin-top: 1.4rem;
+    }
+
+    /* -------------------------------------------------------
+       HEADER
+    ------------------------------------------------------- */
+
+    .system-header {
+        padding: 1.35rem 1.6rem;
+        border-radius: 16px;
+        background: linear-gradient(
+            90deg,
+            #0f172a,
+            #1e293b
+        );
+        color: white;
+        margin-bottom: 1.4rem;
+    }
+
+    .system-header h1 {
+        margin: 0;
+        font-size: 2rem;
+    }
+
+    .system-header p {
+        margin: 0.35rem 0 0 0;
+        color: #cbd5e1;
+    }
+
+    /* -------------------------------------------------------
+       STATUS
+    ------------------------------------------------------- */
+
+    .status-online {
+        display: inline-block;
+        padding: 0.35rem 0.8rem;
+        border-radius: 999px;
+        background: #dcfce7;
+        color: #166534;
+        font-weight: 700;
+        font-size: 0.82rem;
+    }
+
+    /* -------------------------------------------------------
+       RISK CARDS
+    ------------------------------------------------------- */
+
+    .risk-high {
+        padding: 1.15rem;
+        border-radius: 14px;
+        background: #fff1f2;
+        border-left: 6px solid #dc2626;
+        margin-top: 1rem;
+    }
+
+    .risk-medium {
+        padding: 1.15rem;
+        border-radius: 14px;
+        background: #fff7ed;
+        border-left: 6px solid #ea580c;
+        margin-top: 1rem;
+    }
+
+    .risk-low {
+        padding: 1.15rem;
+        border-radius: 14px;
+        background: #f0fdf4;
+        border-left: 6px solid #16a34a;
+        margin-top: 1rem;
+    }
+
+    /* -------------------------------------------------------
+       PIPELINE
+    ------------------------------------------------------- */
+
+    .pipeline-box {
+        padding: 1.2rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 15px;
+        background: #f8fafc;
+        text-align: center;
+        font-weight: 650;
+    }
+
+    /* -------------------------------------------------------
+       FOOTER
+    ------------------------------------------------------- */
+
+    .app-footer {
+        margin-top: 3rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e2e8f0;
+        text-align: center;
+        color: #94a3b8;
+        font-size: 0.8rem;
+    }
+
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# ============================================================
+# 5. LOGIN PAGE
+# ============================================================
+
+def show_login_page() -> None:
+    """Display the research prototype login page."""
+
+    st.markdown(
+        "<br><br>",
+        unsafe_allow_html=True,
+    )
+
+    # --------------------------------------------------------
+    # LOGIN HEADER
+    # --------------------------------------------------------
+
+    left, center, right = st.columns([1, 2, 1])
+
+    with center:
+
+        st.markdown(
+            "<div style='text-align:center; font-size:4rem;'>🛡️</div>",
+            unsafe_allow_html=True,
+        )
+
+        st.markdown(
+            "<h1 style='text-align:center;'>Secure Login</h1>",
+            unsafe_allow_html=True,
+        )
+
+        st.markdown(
+            """
+            <p style="
+                text-align:center;
+                color:#64748b;
+                font-size:1rem;
+                margin-bottom:2rem;
+            ">
+                Financial Fraud Detection & Risk Monitoring
+            </p>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        # ----------------------------------------------------
+        # LOGIN FORM
+        # ----------------------------------------------------
+
+        with st.form(
+            "login_form",
+            clear_on_submit=False,
+        ):
+
+            username = st.text_input(
+                "Username",
+                placeholder="Enter username",
+            )
+
+            password = st.text_input(
+                "Password",
+                type="password",
+                placeholder="Enter password",
+            )
+
+            submitted = st.form_submit_button(
+                "🔐 Sign In",
+                use_container_width=True,
+                type="primary",
+            )
+
+            if submitted:
+
+                if verify_credentials(
+                    username,
+                    password,
+                ):
+
+                    st.session_state.authenticated = True
+                    st.session_state.username = (
+                        username.strip()
+                    )
+
+                    st.success(
+                        "Authentication successful."
+                    )
+
+                    st.rerun()
+
+                else:
+
+                    st.error(
+                        "Invalid username or password."
+                    )
+
+        # ----------------------------------------------------
+        # SECURITY INFORMATION
+        # ----------------------------------------------------
+
+        st.markdown(
+            """
+            <div style="
+                text-align:center;
+                margin-top:1.5rem;
+                color:#64748b;
+                font-size:0.82rem;
+                line-height:1.6;
+            ">
+                🔒 Authorized research demonstration environment<br>
+                MSc Data Science • Fraud Detection Prototype
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+# ============================================================
+# 6. SESSION INITIALIZATION
+# ============================================================
+
+initialize_session()
+
+if not st.session_state.authenticated:
+
+    show_login_page()
+
+    st.stop()
+
+
+# ============================================================
+# 7. REQUIRED FILES
 # ============================================================
 
 REQUIRED_FILES = [
@@ -80,7 +447,8 @@ REQUIRED_FILES = [
 
 
 def check_required_files() -> list[str]:
-    """Return missing required files."""
+    """Return missing required project files."""
+
     return [
         str(path)
         for path in REQUIRED_FILES
@@ -88,265 +456,35 @@ def check_required_files() -> list[str]:
     ]
 
 
-# ============================================================
-# 4. PROFESSIONAL CSS
-# ============================================================
+missing_files = check_required_files()
 
-st.markdown(
-    """
-    <style>
+if missing_files:
 
-    /* Main page */
-
-    .main-title {
-        font-size: 2.5rem;
-        font-weight: 750;
-        margin-bottom: 0.2rem;
-    }
-
-    .sub-title {
-        font-size: 1.05rem;
-        color: #6b7280;
-        margin-bottom: 1.2rem;
-    }
-
-    .section-title {
-        font-size: 1.35rem;
-        font-weight: 700;
-        margin-top: 1rem;
-        margin-bottom: 0.6rem;
-    }
-
-    /* Login */
-
-    .login-card {
-        max-width: 500px;
-        margin: 5rem auto 2rem auto;
-        padding: 2.5rem;
-        border-radius: 20px;
-        background: white;
-        border: 1px solid #e5e7eb;
-        box-shadow: 0 15px 45px rgba(0, 0, 0, 0.08);
-    }
-
-    .login-logo {
-        text-align: center;
-        font-size: 4rem;
-        margin-bottom: 0.5rem;
-    }
-
-    .login-title {
-        text-align: center;
-        font-size: 2rem;
-        font-weight: 750;
-        margin-bottom: 0.2rem;
-    }
-
-    .login-subtitle {
-        text-align: center;
-        color: #6b7280;
-        margin-bottom: 1.8rem;
-    }
-
-    .login-footer {
-        text-align: center;
-        color: #9ca3af;
-        font-size: 0.8rem;
-        margin-top: 1.5rem;
-    }
-
-    /* Risk cards */
-
-    .risk-high {
-        padding: 1.2rem;
-        border-radius: 14px;
-        background: #fff1f2;
-        border-left: 6px solid #dc2626;
-    }
-
-    .risk-medium {
-        padding: 1.2rem;
-        border-radius: 14px;
-        background: #fff7ed;
-        border-left: 6px solid #ea580c;
-    }
-
-    .risk-low {
-        padding: 1.2rem;
-        border-radius: 14px;
-        background: #f0fdf4;
-        border-left: 6px solid #16a34a;
-    }
-
-    /* Status */
-
-    .status-online {
-        display: inline-block;
-        padding: 0.35rem 0.8rem;
-        border-radius: 999px;
-        background: #dcfce7;
-        color: #166534;
-        font-weight: 600;
-        font-size: 0.85rem;
-    }
-
-    /* Footer */
-
-    .app-footer {
-        margin-top: 3rem;
-        padding-top: 1rem;
-        border-top: 1px solid #e5e7eb;
-        text-align: center;
-        color: #9ca3af;
-        font-size: 0.8rem;
-    }
-
-    </style>
-    """,
-    unsafe_allow_html=True
-)
-
-
-# ============================================================
-# 5. DEMO AUTHENTICATION
-# ============================================================
-
-# Prototype credentials.
-# For production, use institutional authentication
-# and secure credential storage.
-
-DEMO_USERNAME = os.getenv(
-    "FRAUD_APP_USERNAME",
-    "admin"
-)
-
-DEMO_PASSWORD = os.getenv(
-    "FRAUD_APP_PASSWORD",
-    "Fraud@123"
-)
-
-
-def verify_credentials(
-    username: str,
-    password: str
-) -> bool:
-    """
-    Verify prototype credentials using SHA-256.
-    """
-    entered_hash = hashlib.sha256(
-        password.encode("utf-8")
-    ).hexdigest()
-
-    stored_hash = hashlib.sha256(
-        DEMO_PASSWORD.encode("utf-8")
-    ).hexdigest()
-
-    return (
-        username == DEMO_USERNAME
-        and entered_hash == stored_hash
+    st.error(
+        "Required project files are missing."
     )
 
-
-def show_login_page() -> None:
-    """Display professional login page."""
-
-    st.markdown(
-        '<div class="login-card">',
-        unsafe_allow_html=True
+    st.write(
+        "Please make sure the outputs from the "
+        "research notebooks are available."
     )
 
-    st.markdown(
-        '<div class="login-logo">🛡️</div>',
-        unsafe_allow_html=True
+    for file_path in missing_files:
+        st.code(file_path)
+
+    st.info(
+        "Expected outputs from notebooks 05, 06, 07 and 08."
     )
-
-    st.markdown(
-        '<div class="login-title">'
-        'Financial Fraud Detection'
-        '</div>',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        '<div class="login-subtitle">'
-        'Intelligent Financial Transaction Monitoring'
-        '</div>',
-        unsafe_allow_html=True
-    )
-
-    username = st.text_input(
-        "Username",
-        placeholder="Enter username"
-    )
-
-    password = st.text_input(
-        "Password",
-        type="password",
-        placeholder="Enter password"
-    )
-
-    login_clicked = st.button(
-        "🔐 Sign In",
-        type="primary",
-        use_container_width=True
-    )
-
-    if login_clicked:
-
-        if verify_credentials(
-            username,
-            password
-        ):
-
-            st.session_state.authenticated = True
-            st.session_state.username = username
-
-            st.rerun()
-
-        else:
-
-            st.error(
-                "Invalid username or password."
-            )
-
-    st.markdown(
-        '<div class="login-footer">'
-        'Research Prototype • MSc Data Science'
-        '</div>',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        '</div>',
-        unsafe_allow_html=True
-    )
-
-
-# ============================================================
-# 6. AUTHENTICATION STATE
-# ============================================================
-
-if "authenticated" not in st.session_state:
-    st.session_state.authenticated = False
-
-if "username" not in st.session_state:
-    st.session_state.username = None
-
-
-if not st.session_state.authenticated:
-
-    show_login_page()
 
     st.stop()
 
 
 # ============================================================
-# 7. LOAD MODELS
+# 8. LOAD MODELS
 # ============================================================
 
 @st.cache_resource
 def load_models():
-    """Load trained models and scaler."""
 
     xgb_model = joblib.load(
         MODEL_PATH / "xgboost.joblib"
@@ -368,46 +506,30 @@ def load_models():
         xgb_model,
         rf_model,
         logistic_model,
-        scaler
+        scaler,
     )
 
 
 # ============================================================
-# 8. LOAD RISK CONFIGURATION
+# 9. LOAD RISK CONFIGURATION
 # ============================================================
 
 @st.cache_data
 def load_config():
-    """
-    Load risk configuration.
-
-    Handles both:
-    {
-        ...
-    }
-
-    and:
-
-    [
-        {
-            ...
-        }
-    ]
-    """
 
     with open(
         MODEL_PATH / "risk_scoring_config.json",
         "r",
-        encoding="utf-8"
-    ) as f:
+        encoding="utf-8",
+    ) as file:
 
-        config = json.load(f)
+        config = json.load(file)
 
     if isinstance(config, list):
 
         if not config:
             raise ValueError(
-                "Risk configuration list is empty."
+                "Risk configuration is empty."
             )
 
         config = config[0]
@@ -422,22 +544,22 @@ def load_config():
 
 
 # ============================================================
-# 9. LOAD FEATURE SCHEMA
+# 10. LOAD FEATURE SCHEMA
 # ============================================================
 
 @st.cache_data
 def load_feature_columns():
-    """Load exact model training feature order."""
 
     with open(
         MODEL_PATH / "feature_columns.json",
         "r",
-        encoding="utf-8"
-    ) as f:
+        encoding="utf-8",
+    ) as file:
 
-        columns = json.load(f)
+        columns = json.load(file)
 
     if not isinstance(columns, list):
+
         raise ValueError(
             "feature_columns.json must contain a list."
         )
@@ -446,60 +568,34 @@ def load_feature_columns():
 
 
 # ============================================================
-# 10. LOAD PROJECT RESULTS
+# 11. LOAD RESEARCH RESULTS
 # ============================================================
 
 @st.cache_data
 def load_results():
 
     validation_results = pd.read_csv(
-        TABLES_PATH
-        / "model_validation_results.csv"
+        TABLES_PATH / "model_validation_results.csv"
     )
 
     test_results = pd.read_csv(
-        TABLES_PATH
-        / "final_test_results.csv"
+        TABLES_PATH / "final_test_results.csv"
     )
 
     risk_distribution = pd.read_csv(
-        TABLES_PATH
-        / "risk_distribution.csv"
+        TABLES_PATH / "risk_distribution.csv"
     )
 
     shap_importance = pd.read_csv(
-        TABLES_PATH
-        / "shap_feature_importance.csv"
+        TABLES_PATH / "shap_feature_importance.csv"
     )
 
     return (
         validation_results,
         test_results,
         risk_distribution,
-        shap_importance
+        shap_importance,
     )
-
-
-# ============================================================
-# 11. CHECK REQUIRED FILES
-# ============================================================
-
-missing_files = check_required_files()
-
-if missing_files:
-
-    st.error(
-        "Required project files are missing."
-    )
-
-    for file_path in missing_files:
-        st.code(file_path)
-
-    st.info(
-        "Run notebooks 05, 06, 07 and 08 first."
-    )
-
-    st.stop()
 
 
 # ============================================================
@@ -512,7 +608,7 @@ try:
         xgb_model,
         rf_model,
         logistic_model,
-        scaler
+        scaler,
     ) = load_models()
 
     risk_config = load_config()
@@ -523,7 +619,7 @@ try:
         validation_results,
         test_results,
         risk_distribution,
-        shap_importance
+        shap_importance,
     ) = load_results()
 
 except Exception as exc:
@@ -538,7 +634,18 @@ except Exception as exc:
 
 
 # ============================================================
-# 13. RISK CONFIGURATION
+# 13. FINAL MODEL DECISION
+# ============================================================
+
+# IMPORTANT:
+# XGBoost was selected using validation performance.
+# The test set is NOT used to select the final model.
+
+FINAL_MODEL_NAME = "XGBoost"
+
+
+# ============================================================
+# 14. RISK CONFIGURATION
 # ============================================================
 
 try:
@@ -554,7 +661,7 @@ try:
 except (
     KeyError,
     TypeError,
-    ValueError
+    ValueError,
 ) as exc:
 
     st.error(
@@ -567,7 +674,7 @@ except (
 
 
 # ============================================================
-# 14. FEATURE SCHEMA VALIDATION
+# 15. FEATURE SCHEMA VALIDATION
 # ============================================================
 
 EXPECTED_FEATURES = [
@@ -585,6 +692,7 @@ EXPECTED_FEATURES = [
     "type_TRANSFER",
 ]
 
+
 missing_expected = [
     feature
     for feature in EXPECTED_FEATURES
@@ -595,7 +703,7 @@ if missing_expected:
 
     st.error(
         "Dashboard feature schema does not match "
-        "the project model."
+        "the trained model."
     )
 
     st.write(
@@ -610,12 +718,10 @@ if missing_expected:
 
 
 # ============================================================
-# 15. RISK FUNCTIONS
+# 16. RISK FUNCTIONS
 # ============================================================
 
-def get_risk_level(
-    probability: float
-) -> str:
+def get_risk_level(probability: float) -> str:
 
     if probability >= HIGH_THRESHOLD:
         return "HIGH"
@@ -626,19 +732,15 @@ def get_risk_level(
     return "LOW"
 
 
-def get_risk_score(
-    probability: float
-) -> float:
+def get_risk_score(probability: float) -> float:
 
     return round(
         float(probability) * 100,
-        2
+        2,
     )
 
 
-def get_recommendation(
-    risk_level: str
-) -> str:
+def get_recommendation(risk_level: str) -> str:
 
     if risk_level == "HIGH":
 
@@ -659,12 +761,12 @@ def get_recommendation(
 
 
 # ============================================================
-# 16. SHAP / XGBOOST EXPLANATION
+# 17. SHAP / XGBOOST EXPLANATION
 # ============================================================
 
 def get_shap_contributions(
     model,
-    transaction: pd.DataFrame
+    transaction: pd.DataFrame,
 ) -> tuple[pd.DataFrame, float]:
 
     dmatrix = xgb.DMatrix(
@@ -676,7 +778,7 @@ def get_shap_contributions(
         .get_booster()
         .predict(
             dmatrix,
-            pred_contribs=True
+            pred_contribs=True,
         )[0]
     )
 
@@ -686,32 +788,34 @@ def get_shap_contributions(
         contributions[-1]
     )
 
-    explanation = pd.DataFrame({
-        "Feature": transaction.columns,
-        "Value": transaction.iloc[0].values,
-        "SHAP_Value": feature_values
-    })
+    explanation = pd.DataFrame(
+        {
+            "Feature": transaction.columns,
+            "Value": transaction.iloc[0].values,
+            "Contribution": feature_values,
+        }
+    )
 
     explanation["Direction"] = np.where(
-        explanation["SHAP_Value"] > 0,
+        explanation["Contribution"] > 0,
         "Towards Fraud",
-        "Towards Legitimate"
+        "Towards Legitimate",
     )
 
     explanation = explanation.sort_values(
-        "SHAP_Value",
+        "Contribution",
         key=np.abs,
-        ascending=False
+        ascending=False,
     )
 
     return (
         explanation,
-        base_value
+        base_value,
     )
 
 
 # ============================================================
-# 17. BUILD TRANSACTION
+# 18. BUILD TRANSACTION
 # ============================================================
 
 def build_transaction(
@@ -719,16 +823,17 @@ def build_transaction(
     origin_balance: float,
     destination_balance: float,
     transaction_step: int,
-    transaction_type: str
+    transaction_type: str,
 ) -> pd.DataFrame:
     """
-    Build exactly the same feature structure used by XGBoost.
+    Construct exactly the feature schema expected by the
+    trained XGBoost model.
     """
 
     transaction = pd.DataFrame(
         0.0,
         index=[0],
-        columns=feature_columns
+        columns=feature_columns,
     )
 
     values = {
@@ -751,7 +856,7 @@ def build_transaction(
 
             transaction.loc[
                 0,
-                feature
+                feature,
             ] = value
 
     type_feature = (
@@ -767,7 +872,7 @@ def build_transaction(
 
     transaction.loc[
         0,
-        type_feature
+        type_feature,
     ] = 1
 
     return transaction.astype(
@@ -776,94 +881,163 @@ def build_transaction(
 
 
 # ============================================================
-# 18. SIDEBAR NAVIGATION
+# 19. ADD TRANSACTION TO INVESTIGATION QUEUE
 # ============================================================
 
-st.sidebar.title(
-    "🛡️ Fraud Detection"
+def add_to_investigation_queue(
+    amount: float,
+    transaction_type: str,
+    probability: float,
+    risk_score: float,
+    risk_level: str,
+    recommendation: str,
+) -> None:
+
+    transaction_id = (
+        f"DEMO-{len(st.session_state.investigation_queue) + 1:04d}"
+    )
+
+    record = {
+        "Transaction ID": transaction_id,
+        "Amount": round(amount, 2),
+        "Type": transaction_type,
+        "Fraud Probability": round(
+            probability,
+            4,
+        ),
+        "Risk Score": round(
+            risk_score,
+            2,
+        ),
+        "Risk Level": risk_level,
+        "Recommended Action": recommendation,
+    }
+
+    st.session_state.investigation_queue.append(
+        record
+    )
+
+
+# ============================================================
+# 20. SIDEBAR
+# ============================================================
+
+st.sidebar.markdown(
+    """
+    <div style="
+        font-size:1.45rem;
+        font-weight:800;
+        margin-bottom:0.2rem;
+    ">
+        🛡️ Fraud Monitoring
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
 
 st.sidebar.caption(
-    "Financial Fraud Detection Prototype"
+    "Intelligent Financial Transaction Monitoring"
 )
 
 st.sidebar.markdown(
-    f"**User:** {st.session_state.username}"
+    f"👤 **User:** {st.session_state.username}"
 )
 
 st.sidebar.markdown(
-    '<span class="status-online">'
-    '● System Online'
-    '</span>',
-    unsafe_allow_html=True
+    '<span class="status-online">● SYSTEM ONLINE</span>',
+    unsafe_allow_html=True,
 )
 
 st.sidebar.markdown("---")
-
 
 page = st.sidebar.radio(
-    "Navigation",
+    "SYSTEM NAVIGATION",
     [
-        "Dashboard Overview",
-        "Transaction Risk Scoring",
-        "Explainability",
-        "Model Performance",
-        "Risk Monitoring",
-        "Project Information"
-    ]
+        "🏠 Executive Dashboard",
+        "🔍 Transaction Risk Scoring",
+        "🧠 Explainable AI",
+        "📋 Transaction Investigation",
+        "📊 Model Performance",
+        "🚨 Risk Monitoring",
+        "ℹ️ Project & Methodology",
+    ],
 )
 
-
 st.sidebar.markdown("---")
-
 
 if st.sidebar.button(
     "🚪 Logout",
-    use_container_width=True
+    use_container_width=True,
 ):
 
-    st.session_state.authenticated = False
-    st.session_state.username = None
-
-    st.rerun()
-
+    logout()
 
 st.sidebar.markdown("---")
 
 st.sidebar.caption(
-    "MSc Data Science Project"
+    "MSc Data Science Research Prototype"
 )
 
-
 # ============================================================
-# 19. DASHBOARD OVERVIEW
+# 21. EXECUTIVE DASHBOARD
 # ============================================================
 
-if page == "Dashboard Overview":
+if page == "🏠 Executive Dashboard":
 
-    st.markdown(
-        '<div class="main-title">'
-        '🛡️ Financial Fraud Detection System'
-        '</div>',
-        unsafe_allow_html=True
+    # --------------------------------------------------------
+    # PAGE HEADER
+    # --------------------------------------------------------
+
+    st.title(
+        "🛡️ Financial Fraud Detection & Risk Monitoring"
     )
 
-    st.markdown(
-        '<div class="sub-title">'
-        'Intelligent Financial Transaction Monitoring'
-        '</div>',
-        unsafe_allow_html=True
-    )
-
-    st.write(
-        "This prototype demonstrates an end-to-end machine-learning "
-        "fraud detection and decision-support workflow."
+    st.caption(
+        "Intelligent machine-learning based transaction "
+        "monitoring and explainable decision support"
     )
 
     st.info(
-        "Data → Feature Engineering → Model Training → Evaluation "
-        "→ Explainability → Risk Scoring → Decision Support"
+        "This research prototype demonstrates the complete "
+        "fraud detection workflow from data preparation to "
+        "risk-based investigation support."
     )
+
+    # --------------------------------------------------------
+    # SYSTEM PIPELINE
+    # --------------------------------------------------------
+
+    st.subheader(
+        "End-to-End Analytical Pipeline"
+    )
+
+    pipeline_cols = st.columns(7)
+
+    pipeline_steps = [
+        "📥 Data",
+        "⚙️ Features",
+        "🤖 ML",
+        "📊 Evaluation",
+        "🧠 Explainability",
+        "🎯 Risk Score",
+        "📋 Investigation",
+    ]
+
+    for column, label in zip(
+        pipeline_cols,
+        pipeline_steps,
+    ):
+
+        with column:
+
+            st.markdown(
+                f"""
+                <div class="pipeline-box">
+                    {label}
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
     st.divider()
 
@@ -871,67 +1045,69 @@ if page == "Dashboard Overview":
     # KPI CARDS
     # --------------------------------------------------------
 
+    total_transactions = int(
+        risk_distribution["Transactions"].sum()
+    )
+
     col1, col2, col3, col4 = st.columns(4)
 
     with col1:
 
         st.metric(
-            "Selected Model",
-            "XGBoost"
+            "System Status",
+            "ACTIVE",
         )
 
     with col2:
 
         st.metric(
-            "Risk Levels",
-            "3"
+            "Selected Model",
+            FINAL_MODEL_NAME,
         )
 
     with col3:
 
         st.metric(
             "Model Features",
-            len(feature_columns)
+            len(feature_columns),
         )
 
     with col4:
 
-        total_transactions = int(
-            risk_distribution[
-                "Transactions"
-            ].sum()
-        )
-
         st.metric(
             "Evaluated Transactions",
-            f"{total_transactions:,}"
+            f"{total_transactions:,}",
         )
 
     st.divider()
 
+    # --------------------------------------------------------
+    # MODEL SELECTION METHODOLOGY
+    # --------------------------------------------------------
+
     st.success(
-        "System Status: Online • Model: XGBoost • "
-        "Risk Engine: Active • Explainability: Enabled"
+        "Model selection: Validation Set → XGBoost selected → "
+        "Model locked → Independent Test Evaluation"
     )
+
+    # --------------------------------------------------------
+    # FINAL TEST PERFORMANCE
+    # --------------------------------------------------------
 
     st.subheader(
         "Final Test Performance"
     )
 
-    display_test_results = (
-        test_results.copy()
-    )
+    display_test_results = test_results.copy()
 
-    numeric_columns = [
+    for column in [
         "Precision",
         "Recall",
         "F1",
         "PR_AUC",
         "ROC_AUC",
-        "Accuracy"
-    ]
-
-    for column in numeric_columns:
+        "Accuracy",
+    ]:
 
         if column in display_test_results.columns:
 
@@ -943,8 +1119,17 @@ if page == "Dashboard Overview":
     st.dataframe(
         display_test_results,
         use_container_width=True,
-        hide_index=True
+        hide_index=True,
     )
+
+    st.caption(
+        "The final test set is presented only as an "
+        "independent evaluation and was not used for model selection."
+    )
+
+    # --------------------------------------------------------
+    # MODEL COMPARISON
+    # --------------------------------------------------------
 
     st.subheader(
         "Model Performance Comparison"
@@ -956,7 +1141,7 @@ if page == "Dashboard Overview":
             "Precision",
             "Recall",
             "F1",
-            "PR_AUC"
+            "PR_AUC",
         ]
         if column in test_results.columns
     ]
@@ -974,7 +1159,7 @@ if page == "Dashboard Overview":
 
     performance.plot(
         kind="bar",
-        ax=ax
+        ax=ax,
     )
 
     ax.set_ylabel(
@@ -983,77 +1168,85 @@ if page == "Dashboard Overview":
 
     ax.set_ylim(
         0,
-        1.05
+        1.05,
     )
 
     ax.set_title(
-        "Final Test Performance Comparison"
+        "Independent Test Performance"
     )
 
     ax.tick_params(
         axis="x",
-        rotation=0
+        rotation=0,
     )
 
     plt.tight_layout()
 
-    st.pyplot(fig)
+    st.pyplot(
+        fig,
+        use_container_width=True,
+    )
 
     plt.close(fig)
 
 
 # ============================================================
-# 20. TRANSACTION RISK SCORING
+# 22. TRANSACTION RISK SCORING
 # ============================================================
 
-elif page == "Transaction Risk Scoring":
+elif page == "🔍 Transaction Risk Scoring":
 
     st.title(
         "🔍 Transaction Risk Scoring"
     )
 
     st.write(
-        "Generate a fraud probability, 0–100 risk score, "
-        "risk level, recommended action, and explanation."
+        "Analyze an individual transaction using the locked "
+        "XGBoost fraud-risk model."
     )
 
     st.info(
-        "Prototype decision-support demonstration. "
-        "This is not a production banking authorization system."
+        "Demonstration scenarios are based on the PaySim "
+        "feature space. They are not real banking transactions."
     )
 
-    st.subheader(
-        "Demo Transaction Scenarios"
-    )
+    # --------------------------------------------------------
+    # SCENARIO
+    # --------------------------------------------------------
 
     scenario = st.selectbox(
-        "Select demonstration mode",
+        "Demo Scenario",
         [
-            "Manual Entry",
+            "Custom Transaction",
             "Normal Payment",
-            "Large Transfer",
-            "Cash-Out Transaction"
-        ]
+            "High-Risk Transfer",
+            "Zero-Balance Transfer",
+            "Cash-Out Transaction",
+        ],
     )
-
-    # --------------------------------------------------------
-    # DEMO SCENARIOS
-    # --------------------------------------------------------
 
     if scenario == "Normal Payment":
 
-        default_amount = 500.0
-        default_origin = 10000.0
-        default_destination = 0.0
+        default_amount = 250.0
+        default_origin = 5000.0
+        default_destination = 3000.0
         default_step = 100
         default_type = "PAYMENT"
 
-    elif scenario == "Large Transfer":
+    elif scenario == "High-Risk Transfer":
 
-        default_amount = 50000.0
-        default_origin = 60000.0
-        default_destination = 1000.0
-        default_step = 300
+        default_amount = 45000.0
+        default_origin = 45000.0
+        default_destination = 0.0
+        default_step = 500
+        default_type = "TRANSFER"
+
+    elif scenario == "Zero-Balance Transfer":
+
+        default_amount = 30000.0
+        default_origin = 0.0
+        default_destination = 0.0
+        default_step = 600
         default_type = "TRANSFER"
 
     elif scenario == "Cash-Out Transaction":
@@ -1074,32 +1267,30 @@ elif page == "Transaction Risk Scoring":
 
     st.divider()
 
-    input_col1, input_col2 = (
-        st.columns(2)
-    )
+    input_col1, input_col2 = st.columns(2)
 
     with input_col1:
 
         amount = st.number_input(
             "Transaction Amount",
             min_value=0.0,
-            value=default_amount,
-            step=100.0
+            value=float(default_amount),
+            step=100.0,
         )
 
         origin_balance = st.number_input(
             "Origin Account Balance",
             min_value=0.0,
-            value=default_origin,
-            step=500.0
+            value=float(default_origin),
+            step=500.0,
         )
 
         transaction_step = st.number_input(
             "Transaction Step",
             min_value=1,
             max_value=743,
-            value=default_step,
-            step=1
+            value=int(default_step),
+            step=1,
         )
 
     with input_col2:
@@ -1107,26 +1298,24 @@ elif page == "Transaction Risk Scoring":
         destination_balance = st.number_input(
             "Destination Account Balance",
             min_value=0.0,
-            value=default_destination,
-            step=500.0
+            value=float(default_destination),
+            step=500.0,
         )
+
+        transaction_types = [
+            "CASH_IN",
+            "CASH_OUT",
+            "DEBIT",
+            "PAYMENT",
+            "TRANSFER",
+        ]
 
         transaction_type = st.selectbox(
             "Transaction Type",
-            [
-                "CASH_IN",
-                "CASH_OUT",
-                "DEBIT",
-                "PAYMENT",
-                "TRANSFER"
-            ],
-            index=[
-                "CASH_IN",
-                "CASH_OUT",
-                "DEBIT",
-                "PAYMENT",
-                "TRANSFER"
-            ].index(default_type)
+            transaction_types,
+            index=transaction_types.index(
+                default_type
+            ),
         )
 
     transaction = build_transaction(
@@ -1134,20 +1323,24 @@ elif page == "Transaction Risk Scoring":
         origin_balance=origin_balance,
         destination_balance=destination_balance,
         transaction_step=transaction_step,
-        transaction_type=transaction_type
+        transaction_type=transaction_type,
     )
 
     st.divider()
 
     analyze_clicked = st.button(
-        "🚨 Analyze Transaction",
+        "🚨 ANALYZE TRANSACTION",
         type="primary",
-        use_container_width=True
+        use_container_width=True,
     )
 
     if analyze_clicked:
 
         try:
+
+            # ------------------------------------------------
+            # MODEL PREDICTION
+            # ------------------------------------------------
 
             probability = float(
                 xgb_model.predict_proba(
@@ -1170,7 +1363,31 @@ elif page == "Transaction Risk Scoring":
             )
 
             # ------------------------------------------------
-            # RESULT
+            # SAVE LAST ANALYSIS
+            # ------------------------------------------------
+
+            st.session_state.last_analysis = {
+                "probability": probability,
+                "risk_score": risk_score,
+                "risk_level": risk_level,
+                "recommendation": recommendation,
+            }
+
+            # ------------------------------------------------
+            # ADD TO INVESTIGATION
+            # ------------------------------------------------
+
+            add_to_investigation_queue(
+                amount=amount,
+                transaction_type=transaction_type,
+                probability=probability,
+                risk_score=risk_score,
+                risk_level=risk_level,
+                recommendation=recommendation,
+            )
+
+            # ------------------------------------------------
+            # RESULTS
             # ------------------------------------------------
 
             st.divider()
@@ -1187,14 +1404,14 @@ elif page == "Transaction Risk Scoring":
 
                 st.metric(
                     "Fraud Probability",
-                    f"{probability:.2%}"
+                    f"{probability:.2%}",
                 )
 
             with result_col2:
 
                 st.metric(
                     "Risk Score",
-                    f"{risk_score}/100"
+                    f"{risk_score}/100",
                 )
 
             with result_col3:
@@ -1202,19 +1419,19 @@ elif page == "Transaction Risk Scoring":
                 if risk_level == "HIGH":
 
                     st.error(
-                        f"🔴 {risk_level} RISK"
+                        "🔴 HIGH RISK"
                     )
 
                 elif risk_level == "MEDIUM":
 
                     st.warning(
-                        f"🟠 {risk_level} RISK"
+                        "🟠 MEDIUM RISK"
                     )
 
                 else:
 
                     st.success(
-                        f"🟢 {risk_level} RISK"
+                        "🟢 LOW RISK"
                     )
 
             # ------------------------------------------------
@@ -1224,32 +1441,48 @@ elif page == "Transaction Risk Scoring":
             if risk_level == "HIGH":
 
                 st.markdown(
-                    '<div class="risk-high">'
-                    '<b>HIGH RISK</b><br>'
-                    'Transaction should receive priority '
-                    'fraud investigation.'
-                    '</div>',
-                    unsafe_allow_html=True
+                    """
+                    <div class="risk-high">
+
+                    <b>🔴 HIGH RISK TRANSACTION</b><br>
+
+                    This transaction should receive
+                    priority fraud investigation.
+
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
                 )
 
             elif risk_level == "MEDIUM":
 
                 st.markdown(
-                    '<div class="risk-medium">'
-                    '<b>MEDIUM RISK</b><br>'
-                    'Transaction should receive additional review.'
-                    '</div>',
-                    unsafe_allow_html=True
+                    """
+                    <div class="risk-medium">
+
+                    <b>🟠 MEDIUM RISK TRANSACTION</b><br>
+
+                    This transaction should receive
+                    additional review.
+
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
                 )
 
             else:
 
                 st.markdown(
-                    '<div class="risk-low">'
-                    '<b>LOW RISK</b><br>'
-                    'Continue normal transaction monitoring.'
-                    '</div>',
-                    unsafe_allow_html=True
+                    """
+                    <div class="risk-low">
+
+                    <b>🟢 LOW RISK TRANSACTION</b><br>
+
+                    Continue normal transaction monitoring.
+
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
                 )
 
             # ------------------------------------------------
@@ -1260,25 +1493,27 @@ elif page == "Transaction Risk Scoring":
                 "Decision Support"
             )
 
-            decision_table = pd.DataFrame({
-                "Component": [
-                    "Fraud Probability",
-                    "Risk Score",
-                    "Risk Level",
-                    "Recommended Action"
-                ],
-                "Result": [
-                    f"{probability:.2%}",
-                    f"{risk_score}/100",
-                    risk_level,
-                    recommendation
-                ]
-            })
+            decision_table = pd.DataFrame(
+                {
+                    "Component": [
+                        "Fraud Probability",
+                        "Risk Score",
+                        "Risk Level",
+                        "Recommended Action",
+                    ],
+                    "Result": [
+                        f"{probability:.2%}",
+                        f"{risk_score}/100",
+                        risk_level,
+                        recommendation,
+                    ],
+                }
+            )
 
             st.dataframe(
                 decision_table,
                 use_container_width=True,
-                hide_index=True
+                hide_index=True,
             )
 
             # ------------------------------------------------
@@ -1291,21 +1526,19 @@ elif page == "Transaction Risk Scoring":
 
                 st.dataframe(
                     transaction.T.rename(
-                        columns={
-                            0: "Value"
-                        }
+                        columns={0: "Value"}
                     ),
-                    use_container_width=True
+                    use_container_width=True,
                 )
 
             # ------------------------------------------------
-            # SHAP EXPLANATION
+            # EXPLANATION
             # ------------------------------------------------
 
             explanation, base_value = (
                 get_shap_contributions(
                     xgb_model,
-                    transaction
+                    transaction,
                 )
             )
 
@@ -1314,22 +1547,26 @@ elif page == "Transaction Risk Scoring":
             )
 
             st.caption(
-                "Positive SHAP values push the prediction "
-                "towards fraud. Negative values push it "
-                "towards legitimate."
+                "Positive contributions increase the model's "
+                "fraud-oriented prediction score; negative "
+                "contributions move it toward the legitimate class."
             )
 
             st.dataframe(
-                explanation.head(8),
+                explanation.head(10),
                 use_container_width=True,
-                hide_index=True
+                hide_index=True,
             )
+
+            # ------------------------------------------------
+            # LOCAL EXPLANATION CHART
+            # ------------------------------------------------
 
             plot_df = (
                 explanation
                 .head(8)
                 .sort_values(
-                    "SHAP_Value"
+                    "Contribution"
                 )
             )
 
@@ -1339,16 +1576,16 @@ elif page == "Transaction Risk Scoring":
 
             ax.barh(
                 plot_df["Feature"],
-                plot_df["SHAP_Value"]
+                plot_df["Contribution"],
             )
 
             ax.axvline(
                 0,
-                linestyle="--"
+                linestyle="--",
             )
 
             ax.set_xlabel(
-                "SHAP Contribution"
+                "Model Contribution"
             )
 
             ax.set_title(
@@ -1357,9 +1594,16 @@ elif page == "Transaction Risk Scoring":
 
             plt.tight_layout()
 
-            st.pyplot(fig)
+            st.pyplot(
+                fig,
+                use_container_width=True,
+            )
 
             plt.close(fig)
+
+            st.success(
+                "Transaction added to the investigation queue."
+            )
 
         except Exception as exc:
 
@@ -1371,18 +1615,23 @@ elif page == "Transaction Risk Scoring":
 
 
 # ============================================================
-# 21. EXPLAINABILITY
+# 23. EXPLAINABLE AI
 # ============================================================
 
-elif page == "Explainability":
+elif page == "🧠 Explainable AI":
 
     st.title(
-        "🧠 Model Explainability"
+        "🧠 Explainable AI"
     )
 
     st.write(
-        "Explainable ML provides transparency into the factors "
-        "influencing fraud predictions."
+        "The explainability layer provides transparency into "
+        "the factors influencing fraud predictions."
+    )
+
+    st.info(
+        "The dashboard uses the native XGBoost contribution "
+        "method used in the project implementation."
     )
 
     st.subheader(
@@ -1390,45 +1639,43 @@ elif page == "Explainability":
     )
 
     st.dataframe(
-        shap_importance.head(12),
+        shap_importance.head(15),
         use_container_width=True,
-        hide_index=True
+        hide_index=True,
     )
 
     st.divider()
 
     shap_summary_path = (
-        FIGURES_PATH
-        / "shap_summary.png"
+        FIGURES_PATH / "shap_summary.png"
     )
 
     if shap_summary_path.exists():
 
         st.subheader(
-            "SHAP Summary"
+            "Global SHAP Summary"
         )
 
         st.image(
             str(shap_summary_path),
-            caption="Global SHAP Summary",
-            use_container_width=True
+            caption="Global Feature Contribution",
+            use_container_width=True,
         )
 
     shap_bar_path = (
-        FIGURES_PATH
-        / "shap_feature_importance.png"
+        FIGURES_PATH / "shap_feature_importance.png"
     )
 
     if shap_bar_path.exists():
 
         st.subheader(
-            "Mean Absolute SHAP Importance"
+            "Mean Absolute Feature Importance"
         )
 
         st.image(
             str(shap_bar_path),
-            caption="Global SHAP Feature Importance",
-            use_container_width=True
+            caption="Global Feature Importance",
+            use_container_width=True,
         )
 
     individual_path = (
@@ -1439,24 +1686,202 @@ elif page == "Explainability":
     if individual_path.exists():
 
         st.subheader(
-            "Individual Transaction Explanation"
+            "Example Individual Explanation"
         )
 
         st.image(
             str(individual_path),
-            caption="Example Fraud Transaction Explanation",
-            use_container_width=True
+            caption="Example Transaction Explanation",
+            use_container_width=True,
         )
 
+    st.divider()
+
+    st.subheader(
+        "Interpretation"
+    )
+
+    st.markdown(
+        """
+        **Global explanation**
+
+        Shows which features generally have the strongest
+        influence on fraud-risk predictions.
+
+        **Local explanation**
+
+        Shows which features contributed to the prediction
+        of an individual transaction.
+
+        **Decision-support value**
+
+        Explainability helps an analyst understand why a
+        transaction received a particular risk assessment.
+        """
+    )
+
 
 # ============================================================
-# 22. MODEL PERFORMANCE
+# 24. TRANSACTION INVESTIGATION
 # ============================================================
 
-elif page == "Model Performance":
+elif page == "📋 Transaction Investigation":
+
+    st.title(
+        "📋 Transaction Investigation"
+    )
+
+    st.write(
+        "Investigation queue for transactions analyzed through "
+        "the prototype risk-scoring interface."
+    )
+
+    queue = st.session_state.investigation_queue
+
+    if not queue:
+
+        st.info(
+            "No transactions have been analyzed yet. "
+            "Go to Transaction Risk Scoring and analyze "
+            "a demonstration transaction."
+        )
+
+    else:
+
+        queue_df = pd.DataFrame(queue)
+
+        # ----------------------------------------------------
+        # INVESTIGATION KPIs
+        # ----------------------------------------------------
+
+        total = len(queue_df)
+
+        high_count = int(
+            (queue_df["Risk Level"] == "HIGH").sum()
+        )
+
+        medium_count = int(
+            (queue_df["Risk Level"] == "MEDIUM").sum()
+        )
+
+        low_count = int(
+            (queue_df["Risk Level"] == "LOW").sum()
+        )
+
+        c1, c2, c3, c4 = st.columns(4)
+
+        with c1:
+
+            st.metric(
+                "Investigated",
+                total,
+            )
+
+        with c2:
+
+            st.metric(
+                "High Risk",
+                high_count,
+            )
+
+        with c3:
+
+            st.metric(
+                "Medium Risk",
+                medium_count,
+            )
+
+        with c4:
+
+            st.metric(
+                "Low Risk",
+                low_count,
+            )
+
+        st.divider()
+
+        # ----------------------------------------------------
+        # FILTER
+        # ----------------------------------------------------
+
+        selected_risk = st.selectbox(
+            "Filter by Risk Level",
+            [
+                "ALL",
+                "HIGH",
+                "MEDIUM",
+                "LOW",
+            ],
+        )
+
+        filtered_df = queue_df.copy()
+
+        if selected_risk != "ALL":
+
+            filtered_df = filtered_df[
+                filtered_df["Risk Level"]
+                == selected_risk
+            ]
+
+        st.subheader(
+            "Investigation Queue"
+        )
+
+        st.dataframe(
+            filtered_df,
+            use_container_width=True,
+            hide_index=True,
+        )
+
+        st.divider()
+
+        st.subheader(
+            "Investigation Principle"
+        )
+
+        st.info(
+            "The purpose of the investigation queue is to "
+            "prioritize suspicious transactions for analyst "
+            "review rather than treating the ML prediction "
+            "as an automatic final decision."
+        )
+
+        if st.button(
+            "🗑️ Clear Investigation Queue"
+        ):
+
+            st.session_state.investigation_queue = []
+
+            st.rerun()
+
+
+# ============================================================
+# 25. MODEL PERFORMANCE
+# ============================================================
+
+elif page == "📊 Model Performance":
 
     st.title(
         "📊 Model Performance"
+    )
+
+    # --------------------------------------------------------
+    # MODEL SELECTION METHODOLOGY
+    # --------------------------------------------------------
+
+    st.subheader(
+        "Model Selection Methodology"
+    )
+
+    st.success(
+        "Validation data → XGBoost selected → Model locked → "
+        "Independent test evaluation"
+    )
+
+    st.write(
+        "The final model was selected using validation "
+        "performance. The independent test dataset was not "
+        "used for model selection."
     )
 
     st.subheader(
@@ -1464,22 +1889,36 @@ elif page == "Model Performance":
     )
 
     st.dataframe(
-        validation_results,
+        validation_results.round(4),
         use_container_width=True,
-        hide_index=True
-    )
-
-    st.subheader(
-        "Final Test Performance"
-    )
-
-    st.dataframe(
-        test_results,
-        use_container_width=True,
-        hide_index=True
+        hide_index=True,
     )
 
     st.divider()
+
+    # --------------------------------------------------------
+    # FINAL TEST
+    # --------------------------------------------------------
+
+    st.subheader(
+        "Independent Final Test Performance"
+    )
+
+    st.dataframe(
+        test_results.round(4),
+        use_container_width=True,
+        hide_index=True,
+    )
+
+    st.caption(
+        "Test results are reported for independent evaluation only."
+    )
+
+    st.divider()
+
+    # --------------------------------------------------------
+    # MODEL COMPARISON
+    # --------------------------------------------------------
 
     comparison_columns = [
         column
@@ -1488,7 +1927,7 @@ elif page == "Model Performance":
             "Recall",
             "F1",
             "PR_AUC",
-            "ROC_AUC"
+            "ROC_AUC",
         ]
         if column in test_results.columns
     ]
@@ -1506,12 +1945,12 @@ elif page == "Model Performance":
 
     plot_data.plot(
         kind="bar",
-        ax=ax
+        ax=ax,
     )
 
     ax.set_ylim(
         0,
-        1.05
+        1.05,
     )
 
     ax.set_ylabel(
@@ -1519,22 +1958,25 @@ elif page == "Model Performance":
     )
 
     ax.set_title(
-        "Final Model Comparison"
+        "Independent Test Model Comparison"
     )
 
     ax.tick_params(
         axis="x",
-        rotation=0
+        rotation=0,
     )
 
     plt.tight_layout()
 
-    st.pyplot(fig)
+    st.pyplot(
+        fig,
+        use_container_width=True,
+    )
 
     plt.close(fig)
 
     # --------------------------------------------------------
-    # ROC / PR curves
+    # ROC / PR CURVES
     # --------------------------------------------------------
 
     st.subheader(
@@ -1551,9 +1993,7 @@ elif page == "Model Performance":
         / "precision_recall_curve_test.png"
     )
 
-    curve_col1, curve_col2 = (
-        st.columns(2)
-    )
+    curve_col1, curve_col2 = st.columns(2)
 
     with curve_col1:
 
@@ -1561,8 +2001,8 @@ elif page == "Model Performance":
 
             st.image(
                 str(roc_path),
-                caption="ROC Curve — Test Set",
-                use_container_width=True
+                caption="ROC Curve — Independent Test Set",
+                use_container_width=True,
             )
 
         else:
@@ -1577,8 +2017,8 @@ elif page == "Model Performance":
 
             st.image(
                 str(pr_path),
-                caption="Precision-Recall Curve — Test Set",
-                use_container_width=True
+                caption="Precision-Recall Curve — Independent Test Set",
+                use_container_width=True,
             )
 
         else:
@@ -1589,19 +2029,62 @@ elif page == "Model Performance":
 
 
 # ============================================================
-# 23. RISK MONITORING
+# 26. RISK MONITORING
 # ============================================================
 
-elif page == "Risk Monitoring":
+elif page == "🚨 Risk Monitoring":
 
     st.title(
         "🚨 Fraud Risk Monitoring"
     )
 
     st.write(
-        "Distribution of transactions across the prototype "
-        "risk categories."
+        "Monitoring view of transactions across the "
+        "defined operational risk categories."
     )
+
+    # --------------------------------------------------------
+    # RISK COUNTS
+    # --------------------------------------------------------
+
+    if "Risk_Level" in risk_distribution.columns:
+
+        for risk in [
+            "HIGH",
+            "MEDIUM",
+            "LOW",
+        ]:
+
+            row = risk_distribution[
+                risk_distribution["Risk_Level"]
+                == risk
+            ]
+
+            if not row.empty:
+
+                count = int(
+                    row["Transactions"].iloc[0]
+                )
+
+                if risk == "HIGH":
+
+                    st.error(
+                        f"🔴 HIGH RISK — {count:,} transactions"
+                    )
+
+                elif risk == "MEDIUM":
+
+                    st.warning(
+                        f"🟠 MEDIUM RISK — {count:,} transactions"
+                    )
+
+                else:
+
+                    st.success(
+                        f"🟢 LOW RISK — {count:,} transactions"
+                    )
+
+    st.divider()
 
     st.subheader(
         "Risk Distribution"
@@ -1610,8 +2093,12 @@ elif page == "Risk Monitoring":
     st.dataframe(
         risk_distribution,
         use_container_width=True,
-        hide_index=True
+        hide_index=True,
     )
+
+    # --------------------------------------------------------
+    # CHART
+    # --------------------------------------------------------
 
     fig, ax = plt.subplots(
         figsize=(8, 5)
@@ -1619,7 +2106,7 @@ elif page == "Risk Monitoring":
 
     ax.bar(
         risk_distribution["Risk_Level"],
-        risk_distribution["Transactions"]
+        risk_distribution["Transactions"],
     )
 
     ax.set_xlabel(
@@ -1636,48 +2123,53 @@ elif page == "Risk Monitoring":
 
     plt.tight_layout()
 
-    st.pyplot(fig)
+    st.pyplot(
+        fig,
+        use_container_width=True,
+    )
 
     plt.close(fig)
 
     st.divider()
 
+    # --------------------------------------------------------
+    # THRESHOLDS
+    # --------------------------------------------------------
+
     st.subheader(
         "Risk Configuration"
     )
 
-    config_col1, config_col2 = (
-        st.columns(2)
-    )
+    config_col1, config_col2 = st.columns(2)
 
     with config_col1:
 
         st.metric(
             "Medium Threshold",
-            f"{MEDIUM_THRESHOLD:.2f}"
+            f"{MEDIUM_THRESHOLD:.4f}",
         )
 
     with config_col2:
 
         st.metric(
             "High Threshold",
-            f"{HIGH_THRESHOLD:.2f}"
+            f"{HIGH_THRESHOLD:.4f}",
         )
 
     st.caption(
-        "Thresholds were selected using validation data "
-        "and then applied to final test/prototype scoring."
+        "Risk thresholds are loaded from the project's "
+        "risk-scoring configuration."
     )
 
 
 # ============================================================
-# 24. PROJECT INFORMATION
+# 27. PROJECT & METHODOLOGY
 # ============================================================
 
-elif page == "Project Information":
+elif page == "ℹ️ Project & Methodology":
 
     st.title(
-        "ℹ️ Project Information"
+        "ℹ️ Project & Methodology"
     )
 
     st.markdown(
@@ -1686,35 +2178,88 @@ elif page == "Project Information":
 
         ### Project Objective
 
-        Develop a machine-learning based financial fraud detection
-        and monitoring prototype.
+        Develop a machine-learning based financial fraud
+        detection and monitoring prototype capable of producing
+        fraud-risk scores and explainable decision support.
+
+        ---
 
         ### Dataset
 
-        PaySim synthetic financial transaction dataset.
+        **PaySim Synthetic Financial Transaction Dataset**
+
+        The dataset provides the transaction-level feature space
+        used by the research prototype.
+
+        ---
 
         ### Machine-Learning Models
 
-        - Logistic Regression
+        Three models were evaluated:
+
+        - Logistic Regression — baseline
         - Random Forest
         - XGBoost
 
-        ### Explainability
+        ---
 
-        - Global SHAP feature importance
-        - Transaction-level SHAP contribution analysis
+        ### Model Selection
+
+        The methodology follows:
+
+        **Training**
+        ↓
+
+        **Validation**
+        ↓
+
+        **Model Selection**
+        ↓
+
+        **XGBoost**
+        ↓
+
+        **Model Locked**
+        ↓
+
+        **Independent Test Evaluation**
+
+        The test dataset is not used to select the final model.
+
+        ---
+
+        ### Explainable AI
+
+        The prototype provides:
+
+        - Global feature importance
+        - SHAP-based feature contribution analysis
+        - Transaction-level explanation
+
+        ---
 
         ### Risk Scoring
 
-        - Fraud probability
-        - 0–100 risk score
-        - LOW / MEDIUM / HIGH classification
+        Model probability is transformed into:
+
+        **Fraud Probability**
+        ↓
+        **0–100 Risk Score**
+        ↓
+        **LOW / MEDIUM / HIGH**
+
+        ---
 
         ### Decision Support
 
-        - Fraud investigation
-        - Additional review
-        - Normal monitoring
+        The system supports:
+
+        - Normal transaction monitoring
+        - Additional transaction review
+        - Priority fraud investigation
+        - Analyst-oriented investigation queues
+
+        ---
 
         ### Technology Stack
 
@@ -1725,35 +2270,80 @@ elif page == "Project Information":
         - XGBoost
         - imbalanced-learn
         - Streamlit
-        - XGBoost native SHAP contributions
+        - Matplotlib
+        - Joblib
+
+        ---
+
+        ### System Architecture
+
+        **Data**
+
+        ↓
+
+        **Feature Engineering**
+
+        ↓
+
+        **Machine Learning**
+
+        ↓
+
+        **Validation**
+
+        ↓
+
+        **XGBoost Selection**
+
+        ↓
+
+        **Independent Test**
+
+        ↓
+
+        **Explainability**
+
+        ↓
+
+        **Risk Scoring**
+
+        ↓
+
+        **Investigation**
+
+        ↓
+
+        **Decision Support**
+
+        ---
 
         ### Prototype Scope
 
-        This dashboard demonstrates an intelligent fraud monitoring
-        and decision-support prototype.
+        This dashboard is an MSc Data Science research
+        demonstration and decision-support prototype.
 
-        It is not a production banking authorization system.
+        It is **not** a production banking authorization system,
+        real-time banking switch, or real customer transaction
+        processing platform.
         """
     )
 
     st.success(
-        "Prototype ready for demonstration."
+        "Research prototype ready for academic demonstration."
     )
 
 
 # ============================================================
-# 25. FOOTER
+# 28. FOOTER
 # ============================================================
 
 st.markdown(
     """
     <div class="app-footer">
-        Financial Fraud Detection Prototype
+        🛡️ Financial Fraud Detection & Risk Monitoring
         &nbsp;•&nbsp;
-        MSc Data Science
-        &nbsp;•&nbsp;
-        Research Demonstration
+        MSc Data Science Research Prototype
     </div>
     """,
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
