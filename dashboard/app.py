@@ -43,7 +43,7 @@ import xgboost as xgb
 
 st.set_page_config(
     page_title="Financial Fraud Monitoring",
-    page_icon="🛡️",
+    page_icon="",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -128,7 +128,6 @@ def logout() -> None:
 
     st.rerun()
 
-
 # ============================================================
 # 4. PROFESSIONAL CSS
 # ============================================================
@@ -138,278 +137,236 @@ st.markdown(
     <style>
 
     /* -------------------------------------------------------
-       GLOBAL
+       GLOBAL PAGE BACKGROUND & SPACING
     ------------------------------------------------------- */
 
-    .main-title {
-        font-size: 2.45rem;
-        font-weight: 800;
-        margin-bottom: 0.2rem;
+    /* Ensure clean light grey workspace for readability */
+    .stApp {
+        background-color: #f8fafc !important;
+        color: #0f172a !important;
     }
 
-    .sub-title {
-        font-size: 1.05rem;
-        color: #64748b;
-        margin-bottom: 1.2rem;
+    .block-container {
+        padding-top: 1.5rem !important;
+        padding-bottom: 3rem !important;
+        max-width: 1200px !important;
     }
 
-    .section-title {
-        font-size: 1.35rem;
-        font-weight: 750;
-        margin-top: 1rem;
-        margin-bottom: 0.6rem;
+    /* Target headers across the app */
+    h1, h2, h3, h4, h5, h6, .stMarkdown p {
+        color: #0f172a !important;
     }
 
     /* -------------------------------------------------------
-       LOGIN
+       SIDEBAR CUSTOMIZATION
     ------------------------------------------------------- */
 
-    .login-card {
-        max-width: 520px;
-        margin: 5rem auto 2rem auto;
-        padding: 2.5rem;
-        border-radius: 22px;
-        background: white;
-        border: 1px solid #e2e8f0;
-        box-shadow: 0 18px 55px rgba(15, 23, 42, 0.10);
+    [data-testid="stSidebar"] {
+        background-color: #0f172a !important;
+        border-right: 1px solid #1e293b !important;
     }
 
-    .login-logo {
-        text-align: center;
-        font-size: 4.5rem;
-        margin-bottom: 0.4rem;
+    [data-testid="stSidebar"] h1, 
+    [data-testid="stSidebar"] h2, 
+    [data-testid="stSidebar"] h3, 
+    [data-testid="stSidebar"] p, 
+    [data-testid="stSidebar"] span, 
+    [data-testid="stSidebar"] label {
+        color: #f1f5f9 !important;
     }
 
-    .login-title {
-        text-align: center;
-        font-size: 2rem;
-        font-weight: 800;
-        color: #0f172a;
-        margin-bottom: 0.25rem;
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+        color: #94a3b8 !important;
     }
 
-    .login-subtitle {
-        text-align: center;
-        color: #64748b;
-        margin-bottom: 1.8rem;
+    /* Sidebar Radio Buttons active state */
+    [data-testid="stSidebar"] div[role="radiogroup"] label {
+        background-color: transparent;
+        padding: 8px 12px;
+        border-radius: 8px;
+        transition: all 0.2s ease;
     }
 
-    .login-security {
-        text-align: center;
-        color: #64748b;
-        font-size: 0.82rem;
-        margin-top: 1.4rem;
+    [data-testid="stSidebar"] div[role="radiogroup"] label:hover {
+        background-color: #1e293b !important;
     }
 
     /* -------------------------------------------------------
-       HEADER
+       ENTERPRISE CARDS & METRICS
     ------------------------------------------------------- */
 
-    .system-header {
-        padding: 1.35rem 1.6rem;
-        border-radius: 16px;
-        background: linear-gradient(
-            90deg,
-            #0f172a,
-            #1e293b
-        );
-        color: white;
-        margin-bottom: 1.4rem;
+    /* Custom Metric Containers */
+    div[data-testid="stMetric"] {
+        background-color: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        padding: 1rem 1.25rem !important;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05) !important;
     }
 
-    .system-header h1 {
-        margin: 0;
-        font-size: 2rem;
+    div[data-testid="stMetricLabel"] {
+        color: #64748b !important;
+        font-weight: 600 !important;
+        font-size: 0.85rem !important;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
     }
 
-    .system-header p {
-        margin: 0.35rem 0 0 0;
-        color: #cbd5e1;
+    div[data-testid="stMetricValue"] {
+        color: #0f172a !important;
+        font-weight: 800 !important;
+        font-size: 1.8rem !important;
     }
 
-    /* -------------------------------------------------------
-       STATUS
-    ------------------------------------------------------- */
-
-    .status-online {
-        display: inline-block;
-        padding: 0.35rem 0.8rem;
-        border-radius: 999px;
-        background: #dcfce7;
-        color: #166534;
+    /* Pipeline Process Step Box */
+    .pipeline-box {
+        padding: 0.85rem 0.5rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: #ffffff;
+        text-align: center;
         font-weight: 700;
         font-size: 0.82rem;
+        color: #1e293b !important;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    /* Custom Informational Callout Banner */
+    .custom-banner {
+        background-color: #eff6ff;
+        border-left: 4px solid #2563eb;
+        padding: 1rem 1.25rem;
+        border-radius: 0 8px 8px 0;
+        color: #1e40af;
+        font-size: 0.92rem;
+        margin-bottom: 1.5rem;
     }
 
     /* -------------------------------------------------------
-       RISK CARDS
+       LOGIN PAGE EXCLUSIVE STYLING
     ------------------------------------------------------- */
 
-    .risk-high {
-        padding: 1.15rem;
-        border-radius: 14px;
-        background: #fff1f2;
-        border-left: 6px solid #dc2626;
-        margin-top: 1rem;
+    /* Card styling strictly for st.form */
+    [data-testid="stForm"] {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 16px !important;
+        padding: 2.2rem !important;
+        box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.1) !important;
     }
 
-    .risk-medium {
-        padding: 1.15rem;
-        border-radius: 14px;
-        background: #fff7ed;
-        border-left: 6px solid #ea580c;
-        margin-top: 1rem;
+    /* Style login button specifically */
+    div[data-testid="stForm"] button[kind="primary"] {
+        background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%) !important;
+        border: none !important;
+        border-radius: 8px !important;
+        color: #ffffff !important;
+        font-weight: 600 !important;
+        font-size: 1rem !important;
+        padding: 0.6rem 1rem !important;
     }
 
-    .risk-low {
-        padding: 1.15rem;
-        border-radius: 14px;
-        background: #f0fdf4;
-        border-left: 6px solid #16a34a;
-        margin-top: 1rem;
+    div[data-testid="stForm"] button[kind="primary"]:hover {
+        background: linear-gradient(90deg, #1e293b 0%, #334155 100%) !important;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25) !important;
     }
 
-    /* -------------------------------------------------------
-       PIPELINE
-    ------------------------------------------------------- */
-
-    .pipeline-box {
-        padding: 1.2rem;
-        border: 1px solid #e2e8f0;
-        border-radius: 15px;
-        background: #f8fafc;
-        text-align: center;
-        font-weight: 650;
-    }
-
-    /* -------------------------------------------------------
-       FOOTER
-    ------------------------------------------------------- */
-
-    .app-footer {
-        margin-top: 3rem;
-        padding-top: 1rem;
-        border-top: 1px solid #e2e8f0;
-        text-align: center;
-        color: #94a3b8;
-        font-size: 0.8rem;
+    /* Dataframe view fix */
+    [data-testid="stDataFrame"] {
+        background-color: #ffffff !important;
+        border-radius: 12px !important;
+        border: 1px solid #e2e8f0 !important;
+        padding: 0.5rem;
     }
 
     </style>
     """,
     unsafe_allow_html=True,
 )
-
-
 # ============================================================
 # 5. LOGIN PAGE
 # ============================================================
 
 def show_login_page() -> None:
-    """Display the research prototype login page."""
+    """Display a professional research prototype login page."""
 
-    st.markdown(
-        "<br><br>",
-        unsafe_allow_html=True,
-    )
+    # Center-align the card vertically using columns
+    col_left, col_center, col_right = st.columns([1, 1.2, 1])
 
-    # --------------------------------------------------------
-    # LOGIN HEADER
-    # --------------------------------------------------------
-
-    left, center, right = st.columns([1, 2, 1])
-
-    with center:
-
-        st.markdown(
-            "<div style='text-align:center; font-size:4rem;'>🛡️</div>",
-            unsafe_allow_html=True,
-        )
-
-        st.markdown(
-            "<h1 style='text-align:center;'>Secure Login</h1>",
-            unsafe_allow_html=True,
-        )
-
+    with col_center:
+        st.markdown("<br>", unsafe_allow_html=True)
+        
+        # Header Badge and Branding
         st.markdown(
             """
-            <p style="
-                text-align:center;
-                color:#64748b;
-                font-size:1rem;
-                margin-bottom:2rem;
-            ">
-                Financial Fraud Detection & Risk Monitoring
-            </p>
+            <div style="text-align: center; margin-bottom: 1.5rem;">
+                <div style="
+                    display: inline-block; 
+                    background: rgba(59, 130, 246, 0.15); 
+                    border: 1px solid rgba(59, 130, 246, 0.3);
+                    border-radius: 50px; 
+                    padding: 6px 16px; 
+                    color: #60a5fa; 
+                    font-size: 0.85rem; 
+                    font-weight: 600;
+                    margin-bottom: 1rem;
+                ">
+                </div>
+                <h1 style="color: #ffffff; font-size: 2.0rem; font-weight: 700; margin-bottom: 0.2rem;">
+                    Financial Fraud Detection & Monitoring System
+                </h1>
+                <p style="color: #94a3b8; font-size: 0.95rem;">
+                    Secure Portal Access
+                </p>
+            </div>
             """,
             unsafe_allow_html=True,
         )
 
-        # ----------------------------------------------------
-        # LOGIN FORM
-        # ----------------------------------------------------
-
-        with st.form(
-            "login_form",
-            clear_on_submit=False,
-        ):
-
+        # Login Card Form
+        with st.form("login_form", clear_on_submit=False):
             username = st.text_input(
                 "Username",
-                placeholder="Enter username",
+                placeholder="Enter your username",
             )
 
             password = st.text_input(
                 "Password",
                 type="password",
-                placeholder="Enter password",
+                placeholder="Enter your password",
             )
 
+            st.markdown("<br>", unsafe_allow_html=True)
+
             submitted = st.form_submit_button(
-                "🔐 Sign In",
+                "🔒 Sign In",
                 use_container_width=True,
                 type="primary",
             )
 
             if submitted:
-
-                if verify_credentials(
-                    username,
-                    password,
-                ):
-
+                if verify_credentials(username, password):
                     st.session_state.authenticated = True
-                    st.session_state.username = (
-                        username.strip()
-                    )
-
-                    st.success(
-                        "Authentication successful."
-                    )
-
+                    st.session_state.username = username.strip()
+                    st.success("Authentication successful. Redirecting...")
                     st.rerun()
-
                 else:
+                    st.error("Invalid username or password.")
 
-                    st.error(
-                        "Invalid username or password."
-                    )
-
-        # ----------------------------------------------------
-        # SECURITY INFORMATION
-        # ----------------------------------------------------
-
+        # Footer & Compliance Disclaimer
         st.markdown(
             """
             <div style="
-                text-align:center;
-                margin-top:1.5rem;
-                color:#64748b;
-                font-size:0.82rem;
-                line-height:1.6;
+                text-align: center;
+                margin-top: 1.8rem;
+                color: #64748b;
+                font-size: 0.8rem;
+                line-height: 1.5;
             ">
-                🔒 Authorized research demonstration environment<br>
-                MSc Data Science • Fraud Detection Prototype
+                🔒 Authorized Access Only • MSc Data Science Research Prototype<br>
+                <span style="color: #475569;">
+                    Powered by XGBoost & SHAP Explainability Engine
+                </span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -924,31 +881,27 @@ def add_to_investigation_queue(
 
 st.sidebar.markdown(
     """
-    <div style="
-        font-size:1.45rem;
-        font-weight:800;
-        margin-bottom:0.2rem;
-    ">
-        🛡️ Fraud Monitoring
+    <div style="padding: 0.5rem 0 1rem 0;">
+        <div style="font-size: 1.35rem; font-weight: 800; color: #ffffff !important;">
+            🛡️ Risk Analytics
+        </div>
+        <div style="font-size: 0.8rem; color: #94a3b8 !important; margin-top: 2px;">
+            Financial Fraud Monitoring System
+        </div>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-st.sidebar.caption(
-    "Intelligent Financial Transaction Monitoring"
-)
-
 st.sidebar.markdown(
-    f"👤 **User:** {st.session_state.username}"
-)
-
-st.sidebar.markdown(
-    '<span class="status-online">● SYSTEM ONLINE</span>',
+    f"""
+    <div style="background: #1e293b; padding: 10px 14px; border-radius: 8px; margin-bottom: 1rem;">
+        <span style="color: #cbd5e1 !important; font-size: 0.82rem;">Logged in as:</span><br>
+        <strong style="color: #ffffff !important; font-size: 0.95rem;">👤 {st.session_state.username}</strong>
+    </div>
+    """,
     unsafe_allow_html=True,
 )
-
-st.sidebar.markdown("---")
 
 page = st.sidebar.radio(
     "SYSTEM NAVIGATION",
@@ -963,231 +916,152 @@ page = st.sidebar.radio(
     ],
 )
 
-st.sidebar.markdown("---")
+st.sidebar.markdown("<br><hr style='border-color: #334155;'><br>", unsafe_allow_html=True)
 
-if st.sidebar.button(
-    "🚪 Logout",
-    use_container_width=True,
-):
-
+if st.sidebar.button("🚪 Sign Out", use_container_width=True):
     logout()
-
-st.sidebar.markdown("---")
-
-st.sidebar.caption(
-    "MSc Data Science Research Prototype"
-)
-
 # ============================================================
 # 21. EXECUTIVE DASHBOARD
 # ============================================================
 
 if page == "🏠 Executive Dashboard":
 
-    # --------------------------------------------------------
-    # PAGE HEADER
-    # --------------------------------------------------------
-
-    st.title(
-        "🛡️ Financial Fraud Detection & Risk Monitoring"
+    # Page Title Banner
+    st.markdown(
+        """
+        <div style="margin-bottom: 1.8rem;">
+            <h1 style="font-size: 2.1rem; font-weight: 800; color: #0f172a; margin-bottom: 0.2rem;">
+                🛡️ Executive Fraud Detection Dashboard
+            </h1>
+            <p style="color: #64748b; font-size: 1rem;">
+                Real-time transaction risk scoring, explainable machine learning predictions, and decision support
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
-    st.caption(
-        "Intelligent machine-learning based transaction "
-        "monitoring and explainable decision support"
+    # Custom Info Banner
+    st.markdown(
+        """
+        <div class="custom-banner">
+            <strong>System Status:</strong> Operational prototype evaluating incoming transactions against the locked XGBoost fraud classification pipeline.
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
-    st.info(
-        "This research prototype demonstrates the complete "
-        "fraud detection workflow from data preparation to "
-        "risk-based investigation support."
-    )
-
-    # --------------------------------------------------------
-    # SYSTEM PIPELINE
-    # --------------------------------------------------------
-
-    st.subheader(
-        "End-to-End Analytical Pipeline"
-    )
-
-    pipeline_cols = st.columns(7)
-
-    pipeline_steps = [
-        "📥 Data",
-        "⚙️ Features",
-        "🤖 ML",
-        "📊 Evaluation",
-        "🧠 Explainability",
-        "🎯 Risk Score",
-        "📋 Investigation",
-    ]
-
-    for column, label in zip(
-        pipeline_cols,
-        pipeline_steps,
-    ):
-
-        with column:
-
-            st.markdown(
-                f"""
-                <div class="pipeline-box">
-                    {label}
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-    st.divider()
-
-    # --------------------------------------------------------
-    # KPI CARDS
-    # --------------------------------------------------------
-
-    total_transactions = int(
-        risk_distribution["Transactions"].sum()
-    )
+    # Key Performance Indicators (Metrics)
+    total_transactions = int(risk_distribution["Transactions"].sum())
 
     col1, col2, col3, col4 = st.columns(4)
 
     with col1:
-
-        st.metric(
-            "System Status",
-            "ACTIVE",
-        )
+        st.metric("System Status", "ONLINE")
 
     with col2:
-
-        st.metric(
-            "Selected Model",
-            FINAL_MODEL_NAME,
-        )
+        st.metric("Production Model", FINAL_MODEL_NAME)
 
     with col3:
-
-        st.metric(
-            "Model Features",
-            len(feature_columns),
-        )
+        st.metric("Active Features", f"{len(feature_columns)} Features")
 
     with col4:
+        st.metric("Total Evaluated", f"{total_transactions:,}")
 
-        st.metric(
-            "Evaluated Transactions",
-            f"{total_transactions:,}",
-        )
+    st.markdown("<br>", unsafe_allow_html=True)
 
-    st.divider()
-
-    # --------------------------------------------------------
-    # MODEL SELECTION METHODOLOGY
-    # --------------------------------------------------------
-
-    st.success(
-        "Model selection: Validation Set → XGBoost selected → "
-        "Model locked → Independent Test Evaluation"
+    # Pipeline Display
+    st.markdown(
+        """
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: #0f172a; margin-bottom: 0.8rem;">
+            End-to-End Analytics Workflow
+        </h3>
+        """,
+        unsafe_allow_html=True,
     )
 
-    # --------------------------------------------------------
-    # FINAL TEST PERFORMANCE
-    # --------------------------------------------------------
-
-    st.subheader(
-        "Final Test Performance"
-    )
-
-    display_test_results = test_results.copy()
-
-    for column in [
-        "Precision",
-        "Recall",
-        "F1",
-        "PR_AUC",
-        "ROC_AUC",
-        "Accuracy",
-    ]:
-
-        if column in display_test_results.columns:
-
-            display_test_results[column] = (
-                display_test_results[column]
-                .round(4)
-            )
-
-    st.dataframe(
-        display_test_results,
-        use_container_width=True,
-        hide_index=True,
-    )
-
-    st.caption(
-        "The final test set is presented only as an "
-        "independent evaluation and was not used for model selection."
-    )
-
-    # --------------------------------------------------------
-    # MODEL COMPARISON
-    # --------------------------------------------------------
-
-    st.subheader(
-        "Model Performance Comparison"
-    )
-
-    performance_columns = [
-        column
-        for column in [
-            "Precision",
-            "Recall",
-            "F1",
-            "PR_AUC",
-        ]
-        if column in test_results.columns
+    pipeline_cols = st.columns(7)
+    pipeline_steps = [
+        "📥 Data",
+        "⚙️ Engineering",
+        "🤖 ML Models",
+        "📊 Evaluation",
+        "🧠 Explainability",
+        "🎯 Risk Scoring",
+        "📋 Decision Support",
     ]
 
-    performance = (
-        test_results
-        .set_index("Model")[
-            performance_columns
+    for column, label in zip(pipeline_cols, pipeline_steps):
+        with column:
+            st.markdown(
+                f'<div class="pipeline-box">{label}</div>',
+                unsafe_allow_html=True,
+            )
+
+    st.markdown("<br><hr style='border-color: #e2e8f0;'><br>", unsafe_allow_html=True)
+
+    # Model Evaluation & Visualization Section
+    col_table, col_chart = st.columns([1.1, 1])
+
+    with col_table:
+        st.markdown(
+            """
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem;">
+                Independent Test Performance
+            </h3>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        display_test_results = test_results.copy()
+        numeric_cols = ["Precision", "Recall", "F1", "PR_AUC", "ROC_AUC", "Accuracy"]
+        for col in numeric_cols:
+            if col in display_test_results.columns:
+                display_test_results[col] = display_test_results[col].round(4)
+
+        st.dataframe(
+            display_test_results,
+            use_container_width=True,
+            hide_index=True,
+        )
+
+        st.caption("Model selection performed exclusively via validation sets prior to locked test scoring.")
+
+    with col_chart:
+        st.markdown(
+            """
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem;">
+                Metric Comparison Across Models
+            </h3>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        performance_columns = [
+            col for col in ["Precision", "Recall", "F1", "PR_AUC"] if col in test_results.columns
         ]
-    )
+        
+        performance = test_results.set_index("Model")[performance_columns]
 
-    fig, ax = plt.subplots(
-        figsize=(10, 5)
-    )
+        # Clean, High-Contrast Matplotlib Chart Styling
+        fig, ax = plt.subplots(figsize=(6, 3.2), facecolor="none")
+        ax.set_facecolor("none")
 
-    performance.plot(
-        kind="bar",
-        ax=ax,
-    )
+        colors = ["#2563eb", "#0d9488", "#d97706", "#4f46e5"]
+        performance.plot(kind="bar", ax=ax, color=colors, width=0.75)
 
-    ax.set_ylabel(
-        "Score"
-    )
+        ax.set_ylabel("Score", fontsize=9, fontweight="bold", color="#334155")
+        ax.set_ylim(0, 1.05)
+        ax.tick_params(colors="#334155", labelsize=8)
+        ax.grid(axis="y", linestyle="--", alpha=0.3, color="#94a3b8")
+        
+        # Style legend
+        ax.legend(frameon=True, facecolor="#ffffff", edgecolor="#e2e8f0", fontsize=7)
+        plt.xticks(rotation=0, fontweight="bold")
+        plt.tight_layout()
 
-    ax.set_ylim(
-        0,
-        1.05,
-    )
-
-    ax.set_title(
-        "Independent Test Performance"
-    )
-
-    ax.tick_params(
-        axis="x",
-        rotation=0,
-    )
-
-    plt.tight_layout()
-
-    st.pyplot(
-        fig,
-        use_container_width=True,
-    )
-
-    plt.close(fig)
+        st.pyplot(fig, use_container_width=True)
+        plt.close(fig)
 
 
 # ============================================================
@@ -2315,7 +2189,9 @@ elif page == "ℹ️ Project & Methodology":
 
         **Decision Support**
 
+        
         ---
+
 
         ### Prototype Scope
 
