@@ -1,39 +1,32 @@
-# Python virtual environments
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
 .venv/
 venv/
 env/
-
-# Python cache
-__pycache__/
-*.py[cod]
+.env/
 
 # Jupyter
 .ipynb_checkpoints/
 
-# Environment variables and secrets
-.env
-*.env
+# Raw PaySim dataset - do NOT commit
+data/raw/
 
-# IDE
-.vscode/
-.idea/
+# Large processed datasets - do NOT commit
+data/processed/*.parquet
 
-# OS files
+# Keep model artifacts
+# models/ is intentionally tracked
+
+# Keep research results
+# results/ is intentionally tracked
+
+# OS / editor files
 .DS_Store
 Thumbs.db
-
-# Logs
-*.log
-
-# Large datasets and generated data
-data/
-
-# Generated outputs
-results/
-
-# Trained model files
-models/
-
-# Temporary files
-tmp/
-temp/
+.vscode/
+.idea/

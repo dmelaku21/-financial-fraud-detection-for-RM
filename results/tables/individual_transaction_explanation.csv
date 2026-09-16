@@ -1,0 +1,13 @@
+Feature,Value,SHAP_Value,Direction
+oldbalanceOrg,480404.03,3.4649882,Towards Fraud
+type_TRANSFER,1.0,1.4572345,Towards Fraud
+oldbalanceDest,0.0,0.9289856,Towards Fraud
+type_CASH_OUT,0.0,-0.7391574,Towards Legitimate
+step,632.0,0.5217668,Towards Fraud
+dest_balance_zero,1.0,0.47248796,Towards Fraud
+type_CASH_IN,0.0,0.38696137,Towards Fraud
+amount_log,13.08238483957445,-0.33853823,Towards Legitimate
+type_PAYMENT,0.0,0.2361966,Towards Fraud
+amount,480404.03,0.22125816,Towards Fraud
+orig_balance_zero,0.0,-0.11007294,Towards Legitimate
+type_DEBIT,0.0,0.0012346325,Towards Fraud

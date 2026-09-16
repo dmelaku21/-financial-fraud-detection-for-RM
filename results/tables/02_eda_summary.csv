@@ -1,0 +1,9 @@
+Metric,Value
+Total Transactions,6362620.0
+Fraudulent Transactions,8213.0
+Legitimate Transactions,6354407.0
+Fraud Rate (%),0.1291
+Transaction Types,5.0
+Minimum Transaction Amount,0.0
+Maximum Transaction Amount,92445516.64
+Median Transaction Amount,74871.94
